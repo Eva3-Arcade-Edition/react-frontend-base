@@ -14,10 +14,10 @@ vi.mock('../api/entidadService', () => ({
 }));
 
 describe('DestinosPage', () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
-  });
-
+   beforeEach(() => {
+   vi.restoreAllMocks();
+   vi.resetAllMocks();
+});
   it('renderiza la lista de destinos obtenida desde el backend', async () => {
     destinoService.listar.mockResolvedValueOnce([
       { id: 1, ciudad: 'Puerto Natales', pais: 'Chile', descripcion: 'Patagonia' },
@@ -63,6 +63,73 @@ describe('DestinosPage', () => {
     await user.click(await screen.findByRole('button', { name: /Guardar Registro/i }));
 
     const alerta = await screen.findByRole('alert');
-    expect(alerta).toHaveTextContent('La ciudad es obligatoria'.slice(0, 0) + 'obligatorio');
+    expect(alerta).toHaveTextContent('El nombre de la ciudad es obligatorio');
+  });
+    it('muestra un mensaje cuando no hay destinos registrados', async () => {
+    destinoService.listar.mockResolvedValueOnce([]);
+
+    render(<DestinosPage />);
+
+    expect(
+      await screen.findByText('No hay destinos disponibles.')
+    ).toBeInTheDocument();
+  });
+
+  it('muestra una alerta cuando falla la carga de destinos', async () => {
+    destinoService.listar.mockRejectedValueOnce(
+      new Error('Error de conexión con el servidor.')
+    );
+
+    render(<DestinosPage />);
+
+    expect(
+      await screen.findByRole('alert')
+    ).toHaveTextContent('Error de conexión con el servidor.');
+  });
+
+    it('elimina un destino cuando se confirma la acción', async () => {
+    const user = userEvent.setup();
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    destinoService.listar
+      .mockResolvedValueOnce([
+        { id: 1, ciudad: 'Puerto Natales', pais: 'Chile', descripcion: 'Patagonia' },
+      ])
+      .mockResolvedValueOnce([]);
+
+    destinoService.eliminar.mockResolvedValueOnce();
+
+    render(<DestinosPage />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /Eliminar/i })
+    );
+
+    await waitFor(() => {
+      expect(destinoService.eliminar).toHaveBeenCalledWith(1);
+    });
+
+    expect(
+      await screen.findByText('No hay destinos disponibles.')
+    ).toBeInTheDocument();
+  });
+
+  it('no elimina un destino cuando se cancela la confirmación', async () => {
+    const user = userEvent.setup();
+
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    destinoService.listar.mockResolvedValueOnce([
+      { id: 1, ciudad: 'Puerto Natales', pais: 'Chile', descripcion: 'Patagonia' },
+    ]);
+
+    render(<DestinosPage />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /Eliminar/i })
+    );
+
+    expect(destinoService.eliminar).not.toHaveBeenCalled();
   });
 });
