@@ -118,7 +118,7 @@ export default function ClientesPage() {
 
                 <Form.Group className="mb-3">
                   <Form.Label htmlFor="email">Correo electrónico</Form.Label>
-                  <Form.Control
+                <Form.Control
                     type="email"
                     id="email"
                     name="email"
@@ -126,7 +126,7 @@ export default function ClientesPage() {
                     onChange={handleChange}
                     placeholder="correo@ejemplo.com"
                     required
-                  />
+                />
                 </Form.Group>
 
                 <Form.Group className="mb-3">

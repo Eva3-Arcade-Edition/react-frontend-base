@@ -86,18 +86,25 @@ describe('ClientesPage', () => {
     });
   });
 
-  it('muestra alerta cuando el backend rechaza la operación', async () => {
-    const user = userEvent.setup();
-    clienteService.listar.mockResolvedValueOnce([]);
-    clienteService.crear.mockRejectedValueOnce(
-      new Error('email: Formato de correo electrónico inválido')
-    );
+ it('muestra alerta cuando el backend rechaza la operación', async () => {
+  const user = userEvent.setup();
 
-    render(<ClientesPage />);
+  clienteService.listar.mockResolvedValueOnce([]);
+  clienteService.crear.mockRejectedValueOnce(
+    new Error('email: Formato de correo electrónico inválido')
+  );
 
-    await user.click(await screen.findByRole('button', { name: /Guardar/i }));
+  render(<ClientesPage />);
 
-    const alerta = await screen.findByRole('alert');
-    expect(alerta).toHaveTextContent('Formato de correo electrónico inválido');
-  });
+  await user.type(await screen.findByLabelText(/Nombre/i), 'Juan Pérez');
+  await user.type(screen.getByLabelText(/Email|Correo/i), 'juan@ejemplo.com');
+  await user.type(screen.getByLabelText(/Tel[eé]fono/i), '+56912345678');
+  await user.type(screen.getByLabelText(/Documento|RUT/i), '18.456.789-2');
+
+  await user.click(screen.getByRole('button', { name: /Guardar/i }));
+
+  const alerta = await screen.findByRole('alert');
+  expect(alerta).toHaveTextContent('Formato de correo electrónico inválido');
+});
+
 });
