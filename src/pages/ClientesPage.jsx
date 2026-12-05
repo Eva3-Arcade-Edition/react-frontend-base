@@ -71,8 +71,6 @@ export default function ClientesPage() {
   };
 
   const handleEliminar = async (id) => {
-    if (!window.confirm('¿Deseas eliminar este cliente?')) return;
-
     try {
       setError('');
       await clienteService.eliminar(id);
@@ -114,6 +112,7 @@ export default function ClientesPage() {
                     value={formulario.nombreCompleto}
                     onChange={handleChange}
                     placeholder="Ej: Juan Pérez"
+                    required
                   />
                 </Form.Group>
 
@@ -126,6 +125,7 @@ export default function ClientesPage() {
                     value={formulario.email}
                     onChange={handleChange}
                     placeholder="correo@ejemplo.com"
+                    required
                   />
                 </Form.Group>
 
@@ -137,6 +137,7 @@ export default function ClientesPage() {
                     value={formulario.telefono}
                     onChange={handleChange}
                     placeholder="+56912345678"
+                    required
                   />
                 </Form.Group>
 
@@ -150,6 +151,7 @@ export default function ClientesPage() {
                     value={formulario.documentoIdentidad}
                     onChange={handleChange}
                     placeholder="Ej: 12345678-9"
+                    required
                   />
                 </Form.Group>
 
@@ -192,10 +194,7 @@ export default function ClientesPage() {
                   <tbody>
                     {items.length === 0 ? (
                       <tr>
-                        <td
-                          colSpan="6"
-                          className="text-center text-muted"
-                        >
+                        <td colSpan="6" className="text-center text-muted">
                           No hay clientes disponibles.
                         </td>
                       </tr>
