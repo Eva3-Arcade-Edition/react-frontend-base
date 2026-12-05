@@ -7,7 +7,7 @@ import InicioPage from './pages/InicioPage';
 export default function App() {
   return (
     <BrowserRouter>
-      <NavbarApp titulo="Examen Fullstack" />
+      <NavbarApp titulo="Nómada Austral" />
       <Container>
         <Routes>
           <Route path="/" element={<InicioPage />} />
