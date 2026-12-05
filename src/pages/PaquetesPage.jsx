@@ -1,35 +1,51 @@
-import { useEffect, useState } from 'react';
-import { Button, Card, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
-import { destinoService, paqueteService } from '../api/entidadService';
-import AlertaError from '../components/AlertaError';
 
-const FORM_INICIAL = {
-  titulo: '',
-  dias: '',
-  precioPorPersona: '',
-  cuposDisponibles: '',
-  destinoId: '',
-};
+import { useEffect, useState } from 'react';
+import {
+  Button,
+  Card,
+  Col,
+  Form,
+  Row,
+  Spinner,
+  Table,
+} from 'react-bootstrap';
+
+import {
+  paqueteService,
+  destinoService,
+} from '../api/entidadService';
+
+import AlertaError from '../components/AlertaError';
+import EncabezadoPagina from '../components/EncabezadoPagina';
 
 export default function PaquetesPage() {
   const [paquetes, setPaquetes] = useState([]);
   const [destinos, setDestinos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState('');
-  const [formulario, setFormulario] = useState(FORM_INICIAL);
+
+  const [formulario, setFormulario] = useState({
+    titulo: '',
+    dias: '',
+    precioPorPersona: '',
+    cuposDisponibles: '',
+    destinoId: '',
+  });
 
   const cargarDatos = async () => {
     try {
       setCargando(true);
       setError('');
-      const [listaPaquetes, listaDestinos] = await Promise.all([
+
+      const [datosPaquetes, datosDestinos] = await Promise.all([
         paqueteService.listar(),
         destinoService.listar(),
       ]);
-      setPaquetes(listaPaquetes);
-      setDestinos(listaDestinos);
+
+      setPaquetes(Array.isArray(datosPaquetes) ? datosPaquetes : []);
+      setDestinos(Array.isArray(datosDestinos) ? datosDestinos : []);
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.message || err.message || 'No se pudieron cargar los datos.');
     } finally {
       setCargando(false);
     }
@@ -40,123 +56,200 @@ export default function PaquetesPage() {
   }, []);
 
   const handleChange = (e) => {
-    setFormulario({ ...formulario, [e.target.name]: e.target.value });
+    setFormulario({
+      ...formulario,
+      [e.target.name]: e.target.value,
+    });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formulario.destinoId) {
-      setError('Debes seleccionar un destino.');
-      return;
-    }
+
     try {
       setError('');
-      await paqueteService.crear({
+
+      const payload = {
         titulo: formulario.titulo,
         dias: Number(formulario.dias),
         precioPorPersona: Number(formulario.precioPorPersona),
         cuposDisponibles: Number(formulario.cuposDisponibles),
-        destino: { id: Number(formulario.destinoId) }, // objeto anidado (@ManyToOne)
+        destino: {
+          id: Number(formulario.destinoId),
+        },
+      };
+
+      await paqueteService.crear(payload);
+
+      setFormulario({
+        titulo: '',
+        dias: '',
+        precioPorPersona: '',
+        cuposDisponibles: '',
+        destinoId: '',
       });
-      setFormulario(FORM_INICIAL);
+
       await cargarDatos();
     } catch (err) {
-      setError(err.message);
+      setError(
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        err.message ||
+        'No se pudo guardar el paquete.'
+      );
     }
   };
 
   return (
-    <div>
-      <h2 className="mb-3">Paquetes Turísticos</h2>
+    <div className="pagina-modulo">
+      <EncabezadoPagina
+        etiqueta="NÓMADA AUSTRAL · GESTIÓN"
+        titulo="Paquetes turísticos"
+        descripcion="Organiza experiencias y administra las opciones de viaje disponibles."
+      />
+
       <AlertaError mensaje={error} onClose={() => setError('')} />
 
       <Row className="g-4">
-        <Col md={4}>
-          <Card className="shadow-sm">
-            <Card.Header as="h5">Nuevo Paquete</Card.Header>
+        <Col lg={4}>
+          <Card className="shadow-sm h-100">
+            <Card.Header as="h5">Nuevo paquete</Card.Header>
+
             <Card.Body>
               <Form onSubmit={handleSubmit}>
-                <Form.Group className="mb-2">
-                  <Form.Label htmlFor="titulo">Título</Form.Label>
-                  <Form.Control id="titulo" name="titulo" value={formulario.titulo}
-                    onChange={handleChange} placeholder="Ej: Aventura W en Torres del Paine" />
-                </Form.Group>
-
-                <Form.Group className="mb-2">
-                  <Form.Label htmlFor="dias">Días</Form.Label>
-                  <Form.Control id="dias" name="dias" type="number" value={formulario.dias}
-                    onChange={handleChange} />
-                </Form.Group>
-
-                <Form.Group className="mb-2">
-                  <Form.Label htmlFor="precioPorPersona">Precio por persona</Form.Label>
-                  <Form.Control id="precioPorPersona" name="precioPorPersona" type="number"
-                    value={formulario.precioPorPersona} onChange={handleChange} />
-                </Form.Group>
-
-                <Form.Group className="mb-2">
-                  <Form.Label htmlFor="cuposDisponibles">Cupos disponibles</Form.Label>
-                  <Form.Control id="cuposDisponibles" name="cuposDisponibles" type="number"
-                    value={formulario.cuposDisponibles} onChange={handleChange} />
+                <Form.Group className="mb-3">
+                  <Form.Label htmlFor="titulo">Nombre del paquete</Form.Label>
+                  <Form.Control
+                    id="titulo"
+                    name="titulo"
+                    value={formulario.titulo}
+                    onChange={handleChange}
+                    placeholder="Ej: Aventura en la Patagonia"
+                    required
+                  />
                 </Form.Group>
 
                 <Form.Group className="mb-3">
                   <Form.Label htmlFor="destinoId">Destino</Form.Label>
-                  <Form.Select id="destinoId" name="destinoId" value={formulario.destinoId}
-                    onChange={handleChange}>
-                    <option value="">Seleccione un destino...</option>
-                    {destinos.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.ciudad}, {d.pais}
+                  <Form.Select
+                    id="destinoId"
+                    name="destinoId"
+                    value={formulario.destinoId}
+                    onChange={handleChange}
+                    required
+                  >
+                    <option value="">Selecciona un destino</option>
+                    {destinos.map((destino) => (
+                      <option key={destino.id} value={destino.id}>
+                        {destino.ciudad}, {destino.pais}
                       </option>
                     ))}
                   </Form.Select>
+                  {destinos.length === 0 && (
+                    <Form.Text className="text-muted">
+                      Primero debes registrar un destino.
+                    </Form.Text>
+                  )}
                 </Form.Group>
 
-                <Button type="submit" variant="success" className="w-100">
-                  Guardar Paquete
+                <Form.Group className="mb-3">
+                  <Form.Label htmlFor="dias">Duración (días)</Form.Label>
+                  <Form.Control
+                    id="dias"
+                    name="dias"
+                    type="number"
+                    min="1"
+                    value={formulario.dias}
+                    onChange={handleChange}
+                    required
+                  />
+                </Form.Group>
+
+                <Form.Group className="mb-3">
+                  <Form.Label htmlFor="precioPorPersona">
+                    Precio por persona
+                  </Form.Label>
+                  <Form.Control
+                    id="precioPorPersona"
+                    name="precioPorPersona"
+                    type="number"
+                    min="1"
+                    value={formulario.precioPorPersona}
+                    onChange={handleChange}
+                    placeholder="Ej: 150000"
+                    required
+                  />
+                </Form.Group>
+
+                <Form.Group className="mb-3">
+                  <Form.Label htmlFor="cuposDisponibles">
+                    Cupos disponibles
+                  </Form.Label>
+                  <Form.Control
+                    id="cuposDisponibles"
+                    name="cuposDisponibles"
+                    type="number"
+                    min="1"
+                    value={formulario.cuposDisponibles}
+                    onChange={handleChange}
+                    required
+                  />
+                </Form.Group>
+
+                <Button
+                  type="submit"
+                  variant="success"
+                  className="w-100"
+                  disabled={destinos.length === 0}
+                >
+                  Guardar Registro
                 </Button>
               </Form>
             </Card.Body>
           </Card>
         </Col>
 
-        <Col md={8}>
+        <Col lg={8}>
           <Card className="shadow-sm">
-            <Card.Header as="h5">Paquetes Existentes</Card.Header>
+            <Card.Header as="h5">Paquetes registrados</Card.Header>
+
             <Card.Body>
               {cargando ? (
                 <div className="text-center py-4">
                   <Spinner animation="border" role="status" />
                 </div>
               ) : (
-                <Table striped bordered hover responsive>
+                <Table striped hover responsive>
                   <thead>
                     <tr>
                       <th>ID</th>
-                      <th>Título</th>
+                      <th>Paquete</th>
                       <th>Destino</th>
                       <th>Días</th>
-                      <th>Tarifa</th>
+                      <th>Precio</th>
                       <th>Cupos</th>
                     </tr>
                   </thead>
+
                   <tbody>
                     {paquetes.length === 0 ? (
                       <tr>
-                        <td colSpan="6" className="text-center text-muted">
-                          No hay paquetes disponibles.
+                        <td colSpan="6" className="text-center text-muted py-4">
+                          No hay paquetes registrados.
                         </td>
                       </tr>
                     ) : (
-                      paquetes.map((p) => (
-                        <tr key={p.id}>
-                          <td>{p.id}</td>
-                          <td>{p.titulo}</td>
-                          <td>{p.destino?.ciudad}</td>
-                          <td>{p.dias}</td>
-                          <td>${p.precioPorPersona?.toLocaleString('es-CL')}</td>
-                          <td>{p.cuposDisponibles}</td>
+                      paquetes.map((paquete) => (
+                        <tr key={paquete.id}>
+                          <td>{paquete.id}</td>
+                          <td>{paquete.titulo}</td>
+                          <td>
+                            {paquete.destino?.ciudad || 'Sin destino'}
+                          </td>
+                          <td>{paquete.dias}</td>
+                          <td>
+                            ${Number(paquete.precioPorPersona || 0).toLocaleString('es-CL')}
+                          </td>
+                          <td>{paquete.cuposDisponibles}</td>
                         </tr>
                       ))
                     )}

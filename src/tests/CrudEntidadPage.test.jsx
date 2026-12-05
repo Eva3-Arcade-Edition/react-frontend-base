@@ -58,4 +58,58 @@ describe('CrudEntidadPage', () => {
     const alerta = await screen.findByRole('alert');
     expect(alerta).toHaveTextContent('El nombre es obligatorio');
   });
+
+  it('muestra un mensaje cuando no hay sucursales registradas', async () => {
+    sucursalService.listar.mockResolvedValueOnce([]);
+
+    render(<CrudEntidadPage />);
+
+    expect(
+      await screen.findByText('No hay registros disponibles.')
+    ).toBeInTheDocument();
+  });
+
+  it('muestra una alerta cuando falla la carga de sucursales', async () => {
+    sucursalService.listar.mockRejectedValueOnce(
+      new Error('Error de conexión con el servidor.')
+    );
+
+    render(<CrudEntidadPage />);
+
+    expect(
+      await screen.findByRole('alert')
+    ).toHaveTextContent('Error de conexión con el servidor.');
+  });
+
+  it('elimina una sucursal y actualiza la tabla', async () => {
+    const user = userEvent.setup();
+
+    sucursalService.listar
+      .mockResolvedValueOnce([
+        {
+          id: 1,
+          nombre: 'Sede Central',
+          ciudad: 'Santiago',
+          direccion: 'Av. Alameda 100',
+        },
+      ])
+      .mockResolvedValueOnce([]);
+
+    sucursalService.eliminar.mockResolvedValueOnce();
+
+    render(<CrudEntidadPage />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /Eliminar/i })
+    );
+
+    await waitFor(() => {
+      expect(sucursalService.eliminar).toHaveBeenCalledWith(1);
+    });
+
+    expect(
+      await screen.findByText('No hay registros disponibles.')
+    ).toBeInTheDocument();
+  });
+
 });
